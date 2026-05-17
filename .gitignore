@@ -1,0 +1,22 @@
+.claude/settings.local.json
+CLAUDE.local.md
+.env
+.env.*
+/data/
+*.pyc
+__pycache__/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Trained models
+*.joblib
+*.pkl
+
+# OS
+.DS_Store
+
+# Debug logs
+fetch_*.log
