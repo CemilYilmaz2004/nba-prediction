@@ -10,7 +10,7 @@ Public entry point: build_score_based_features(games_df).
 """
 
 import logging
-from typing import Iterable
+from collections.abc import Iterable
 
 import pandas as pd
 

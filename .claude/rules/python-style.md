@@ -12,6 +12,6 @@ globs: "**/*.py"
 - Imports: stdlib → third-party → local, separated by blank lines
 - Use `logging` module, never bare `print()` in src/ (notebooks are fine)
 - Prefer list/dict comprehensions over manual loops when readable
-- Max line length: 88 (ruff default)
+- Max line length: 100 (set in `pyproject.toml`; was 88, raised to match the log-format and plotting call sites actually in the code)
 - Use `if __name__ == "__main__":` guard in scripts
 

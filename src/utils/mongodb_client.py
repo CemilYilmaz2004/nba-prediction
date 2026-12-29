@@ -2,7 +2,6 @@
 
 import logging
 import os
-from typing import Optional
 
 import certifi
 import pymongo
@@ -15,7 +14,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-_client: Optional[MongoClient] = None
+_client: MongoClient | None = None
 
 
 def get_client() -> MongoClient:

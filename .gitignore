@@ -1,22 +1,37 @@
-.claude/settings.local.json
-CLAUDE.local.md
+# --- Secrets -------------------------------------------------------------
 .env
 .env.*
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Data & artefacts (not in repo; see README for how to obtain) --------
 /data/
+*.joblib
+*.pkl
+
+# --- Local agent tooling (kept local; .claude/ + AGENTS.md are tracked) --
+.agents/
+.codex/
+
+# --- Python --------------------------------------------------------------
 *.pyc
 __pycache__/
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
-# Jupyter
+# --- Jupyter -------------------------------------------------------------
 .ipynb_checkpoints/
 
-# Trained models
-*.joblib
-*.pkl
-
-# OS
+# --- Editor / OS ---------------------------------------------------------
+.vscode/
+.idea/
 .DS_Store
 
-# Debug logs
+# --- Run logs (raw nba_api session logs stay local) ----------------------
 fetch_*.log
+
+# --- Paper: Markdown + figures are tracked, the .docx binary is not ------
+ausarbeitung/*.docx

@@ -18,9 +18,9 @@ from __future__ import annotations
 import logging
 import sqlite3
 import sys
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 import pandas as pd
 
@@ -482,9 +482,9 @@ def run() -> int:
 
         rep.h3("Verteilung Spiele pro Saison")
         sd = season_distribution(df, season_col)
-        rep.write(f"Erste 5 Saisons:")
+        rep.write("Erste 5 Saisons:")
         rep.df(sd.head(5))
-        rep.write(f"\nLetzte 5 Saisons:")
+        rep.write("\nLetzte 5 Saisons:")
         rep.df(sd.tail(5))
         rep.write(f"\nQuartile: min={sd['games'].min()}, "
                   f"q25={int(sd['games'].quantile(0.25))}, "

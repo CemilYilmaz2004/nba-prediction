@@ -28,7 +28,6 @@ from src.data.schema import (
     SOURCE_NBA_API,
     build_unified_document,
     derive_season_from_game_id,
-    make_composite_id,
 )
 from src.utils.mongodb_client import get_database
 

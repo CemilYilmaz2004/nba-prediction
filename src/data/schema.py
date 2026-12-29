@@ -6,8 +6,11 @@ Two upstream sources write into the same `games` collection:
   but is rate-limited and prone to soft IP bans → resilience pillar.
 - **kaggle_historic** (Wyatt Walsh "NBA Database", stable CSV dump): game-level
   metadata only, no boxscore detail → volume / scaling pillar.
+- **kaggle_moore** (Eoin Moore "Historical NBA Data", stable CSV dump): same
+  game-level shape as Walsh plus aggregate team box-scores; covers 2023-24
+  onward (incl. the current season) where Walsh ends at 2022-23 → recency.
 
-Both sources guarantee the same set of top-level fields. Source-specific detail
+All sources guarantee the same set of top-level fields. Source-specific detail
 data lives under `box_score` (only present for nba_api docs in practice).
 
 Primary key: composite `_id = "{source}__{game_id}"` so the same NBA game can
@@ -20,7 +23,8 @@ from typing import Any, Literal
 
 SOURCE_NBA_API: Literal["nba_api"] = "nba_api"
 SOURCE_KAGGLE: Literal["kaggle_historic"] = "kaggle_historic"
-VALID_SOURCES: tuple[str, ...] = (SOURCE_NBA_API, SOURCE_KAGGLE)
+SOURCE_MOORE: Literal["kaggle_moore"] = "kaggle_moore"
+VALID_SOURCES: tuple[str, ...] = (SOURCE_NBA_API, SOURCE_KAGGLE, SOURCE_MOORE)
 
 REQUIRED_FIELDS: tuple[str, ...] = (
     "game_id",

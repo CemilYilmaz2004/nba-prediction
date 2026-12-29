@@ -1,27 +1,28 @@
-nba_api
-pymongo[srv]
-certifi
-pandas
-pyarrow
-pyspark>=3.5
-scikit-learn
-xgboost
-python-dotenv
-matplotlib
-seaborn
-tenacity
-ruff
-pytest
-ipykernel==7.2.0
-jupyter-events==0.12.0
-jupyter-lsp==2.3.1
-jupyter_client==8.8.0
-jupyter_core==5.9.1
-jupyter_server==2.17.0
-jupyter_server_terminals==0.5.4
-jupyterlab==4.5.6
-jupyterlab_pygments==0.3.0
-jupyterlab_server==2.28.0
-nbformat==5.10.4
-notebook==7.5.5
-notebook_shim==0.2.4
+# Runtime dependencies — pinned for reproducibility.
+# Verified on Python 3.11.5 (macOS 15 / Darwin 25.5). Dev tooling: requirements-dev.txt
+
+# --- Data sources --------------------------------------------------------
+nba_api==1.11.4           # live source: NBA Stats endpoints
+kaggle==2.2.0             # CLI for scripts/refresh_moore.py (needs ~/.kaggle/kaggle.json, chmod 600)
+
+# --- Storage -------------------------------------------------------------
+pymongo[srv]==4.16.0
+certifi==2026.2.25        # TLS roots for Atlas connections
+
+# --- Processing ----------------------------------------------------------
+pandas==3.0.2
+numpy==2.4.4
+pyarrow==23.0.1           # Parquet IO for data/processed
+pyspark>=4.0,<4.1         # 4.0 supports Java 17/21 (3.5 caps at Java 17); see docs/spark_setup.md
+
+# --- Modelling -----------------------------------------------------------
+scikit-learn==1.8.0
+xgboost==3.2.0
+
+# --- Plotting ------------------------------------------------------------
+matplotlib==3.10.8
+seaborn==0.13.2
+
+# --- Resilience / config -------------------------------------------------
+tenacity==9.1.4           # retries with jittered exponential backoff
+python-dotenv==1.2.2

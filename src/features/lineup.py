@@ -93,7 +93,9 @@ def _parse_minutes(min_str: pd.Series) -> pd.Series:
     return min_str.apply(_convert)
 
 
-def identify_team_stars(player_df: pd.DataFrame, n_stars: int = N_STARS, min_ppg: float = MIN_STAR_PPG) -> pd.DataFrame:
+def identify_team_stars(
+    player_df: pd.DataFrame, n_stars: int = N_STARS, min_ppg: float = MIN_STAR_PPG
+) -> pd.DataFrame:
     """Identify the top-N scorers per team across all stored games.
 
     Args:

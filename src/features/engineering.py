@@ -60,7 +60,9 @@ def _add_blowout_features(team_games: pd.DataFrame, window: int) -> pd.DataFrame
     return team_games
 
 
-def compute_rolling_team_stats(team_games: pd.DataFrame, window: int = ROLLING_WINDOW) -> pd.DataFrame:
+def compute_rolling_team_stats(
+    team_games: pd.DataFrame, window: int = ROLLING_WINDOW
+) -> pd.DataFrame:
     """Compute rolling averages of team stats over the last `window` games.
 
     Uses shift(1) so each row only sees PAST games — no leakage of current game data.
@@ -122,7 +124,9 @@ def build_game_features(
         - home_stars_available, away_stars_available  (if star_availability provided)
         - target: 1 if home team won, 0 if lost
     """
-    logger.info("Building rolling features (window=%d) from %d team-game rows", window, len(games_df))
+    logger.info(
+        "Building rolling features (window=%d) from %d team-game rows", window, len(games_df)
+    )
 
     # Manual loop instead of groupby.apply — pandas 2.2+ drops the groupby key
     # column from within the function, so TEAM_ID would be lost with .apply()
@@ -153,10 +157,16 @@ def build_game_features(
 
     # Attach star availability if provided
     if star_availability is not None:
-        home_stars = star_availability.rename(columns={"TEAM_ID": "TEAM_ID_home", "stars_available": "home_stars_available"})
-        away_stars = star_availability.rename(columns={"TEAM_ID": "TEAM_ID_away", "stars_available": "away_stars_available"})
-        merged = merged.merge(home_stars[["GAME_ID", "TEAM_ID_home", "home_stars_available"]], on=["GAME_ID", "TEAM_ID_home"], how="left")
-        merged = merged.merge(away_stars[["GAME_ID", "TEAM_ID_away", "away_stars_available"]], on=["GAME_ID", "TEAM_ID_away"], how="left")
+        for side in ("home", "away"):
+            team_col, avail_col = f"TEAM_ID_{side}", f"{side}_stars_available"
+            side_stars = star_availability.rename(
+                columns={"TEAM_ID": team_col, "stars_available": avail_col}
+            )
+            merged = merged.merge(
+                side_stars[["GAME_ID", team_col, avail_col]],
+                on=["GAME_ID", team_col],
+                how="left",
+            )
         # Fill NaN (games where we couldn't determine lineup) with 2 (assume stars played)
         merged["home_stars_available"] = merged["home_stars_available"].fillna(2)
         merged["away_stars_available"] = merged["away_stars_available"].fillna(2)

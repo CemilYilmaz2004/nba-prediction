@@ -1,0 +1,36 @@
+[project]
+name = "nba-prediction"
+version = "1.0.0"
+description = "Multi-source NBA data pipeline (resilience, schema flexibility, scalability) with a game- and series-outcome model"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Cemil Yilmaz" }]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["venv", "data", "ausarbeitung"]
+
+[tool.ruff.lint]
+# E/W pycodestyle · F pyflakes · I isort · UP pyupgrade · B bugbear · SIM simplify
+select = ["E", "W", "F", "I", "UP", "B", "SIM"]
+ignore = [
+  # zip(..., strict=) — each call site needs individual review to decide whether a
+  # length mismatch should raise; deferred rather than silenced with strict=False.
+  "B905",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Exploratory notebooks: long matplotlib calls and throwaway loop variables are
+# idiomatic there. The import and correctness rules (F, I, UP, SIM) still apply —
+# those caught two genuinely dead imports in team_analysis.ipynb.
+"notebooks/*" = ["E501", "B007"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "scripts", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+# Tests mock every API and DB call — no MongoDB and no network access required.

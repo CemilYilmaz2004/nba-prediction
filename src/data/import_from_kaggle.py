@@ -53,14 +53,37 @@ SQLITE_TABLE_CANDIDATES: tuple[str, ...] = ("game", "games")
 # Map our schema field → list of acceptable source column names (first match wins).
 # Lowercased; matched case-insensitively on input columns.
 COLUMN_MAP: dict[str, tuple[str, ...]] = {
-    "game_id":    ("game_id", "gameid"),
-    "date":       ("game_date", "date"),
-    "season_id":  ("season_id", "season"),
-    "home_team":  ("team_abbreviation_home", "home_team_abbreviation", "home_team"),
-    "away_team":  ("team_abbreviation_away", "away_team_abbreviation", "away_team"),
+    "game_id": ("game_id", "gameid"),
+    "date": ("game_date", "date"),
+    "season_id": ("season_id", "season"),
+    "home_team": ("team_abbreviation_home", "home_team_abbreviation", "home_team"),
+    "away_team": ("team_abbreviation_away", "away_team_abbreviation", "away_team"),
     "home_score": ("pts_home", "home_score", "home_pts"),
     "away_score": ("pts_away", "away_score", "away_pts"),
 }
+
+# Phase-1.5: aggregate team box-score counts pulled into a `team_box` sub-document.
+# These 14 stats are 100% complete in the Kaggle `game` table from season 2004-05
+# on (verified in reports/phase15_planning.md). Source columns follow the fixed
+# `{stat}_home` / `{stat}_away` naming, so we read them by name rather than via
+# the candidate-list resolver. Stats absent in a given chunk (e.g. a minimal CSV)
+# simply yield no team_box — backward compatible with the score-only import.
+BOX_SCORE_STATS: tuple[str, ...] = (
+    "fgm",
+    "fga",
+    "fg3m",
+    "fg3a",
+    "ftm",
+    "fta",
+    "oreb",
+    "dreb",
+    "reb",
+    "ast",
+    "stl",
+    "blk",
+    "tov",
+    "pf",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -106,8 +129,49 @@ def _normalise_season(season_id_raw: Any) -> str:
     return s
 
 
+def _extract_team_side(
+    row: pd.Series, cols_lower: dict[str, str], side: str
+) -> dict[str, float] | None:
+    """Pull the 14 box-score counts for one team side ('home'/'away').
+
+    Args:
+        row:        A Kaggle game row.
+        cols_lower: Map lowercased-column-name → original column name for this chunk.
+        side:       'home' or 'away'.
+
+    Returns:
+        Dict stat→float for every present, non-NaN stat; None if no stat columns
+        exist at all (score-only sources). NaN values are dropped so a partially
+        populated historic row stores only what it actually has.
+    """
+    side_box: dict[str, float] = {}
+    any_col_present = False
+    for stat in BOX_SCORE_STATS:
+        col = cols_lower.get(f"{stat}_{side}")
+        if col is None:
+            continue
+        any_col_present = True
+        val = row[col]
+        if pd.notna(val):
+            side_box[stat] = float(val)
+    if not any_col_present:
+        return None
+    return side_box
+
+
+def _extract_team_box(
+    row: pd.Series, cols_lower: dict[str, str]
+) -> dict[str, Any] | None:
+    """Build the `team_box` sub-document, or None if the source has no box columns."""
+    home = _extract_team_side(row, cols_lower, "home")
+    away = _extract_team_side(row, cols_lower, "away")
+    if home is None and away is None:
+        return None
+    return {"home": home or {}, "away": away or {}}
+
+
 def _row_to_document(
-    row: pd.Series, col_resolved: dict[str, str]
+    row: pd.Series, col_resolved: dict[str, str], cols_lower: dict[str, str]
 ) -> dict[str, Any] | None:
     """Build one unified document from a Kaggle row, or None if unusable."""
     try:
@@ -117,7 +181,8 @@ def _row_to_document(
         date_raw = row[col_resolved["date"]]
         date_iso = (
             pd.to_datetime(date_raw).strftime("%Y-%m-%d")
-            if pd.notna(date_raw) else None
+            if pd.notna(date_raw)
+            else None
         )
 
         home_score_raw = row[col_resolved["home_score"]]
@@ -136,6 +201,12 @@ def _row_to_document(
     if not (home_team and away_team):
         return None
 
+    # Phase-1.5: aggregate team counts under `team_box` (Kaggle-specific shape).
+    # `box_score` stays reserved for the nba_api BoxScoreTraditionalV2 shape, so
+    # downstream code that expects that shape is never misled — provenance kept.
+    team_box = _extract_team_box(row, cols_lower)
+    extra = {"team_box": team_box} if team_box is not None else None
+
     return build_unified_document(
         game_id=game_id,
         date=date_iso,
@@ -145,9 +216,7 @@ def _row_to_document(
         home_score=home_score,
         away_score=away_score,
         source=SOURCE_KAGGLE,
-        # box_score deliberately omitted — Kaggle has only aggregate team
-        # totals, not BoxScoreTraditionalV2-shaped detail. Adding partial data
-        # here would mislead downstream consumers that expect the nba_api shape.
+        extra=extra,
     )
 
 
@@ -161,9 +230,7 @@ def _iter_csv_chunks(path: Path) -> Iterator[pd.DataFrame]:
 
 def _pick_sqlite_table(conn: sqlite3.Connection) -> str:
     """Return the first existing game table name; raise if none found."""
-    rows = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table'"
-    ).fetchall()
+    rows = conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     names_lower = {r[0].lower(): r[0] for r in rows}
     for cand in SQLITE_TABLE_CANDIDATES:
         if cand in names_lower:
@@ -225,7 +292,9 @@ def _flush(target: Any, buffer: list[UpdateOne], counts: dict[str, int]) -> None
         counts["updated"] += result.modified_count
         logger.info(
             "Bulk upsert: upserted=%d modified=%d (batch=%d)",
-            result.upserted_count, result.modified_count, len(buffer),
+            result.upserted_count,
+            result.modified_count,
+            len(buffer),
         )
     except pymongo.errors.BulkWriteError as bwe:
         details = bwe.details or {}
@@ -237,7 +306,9 @@ def _flush(target: Any, buffer: list[UpdateOne], counts: dict[str, int]) -> None
         counts["failed"] += write_errors
         logger.error(
             "BulkWriteError: upserted=%d modified=%d errors=%d",
-            upserted, modified, write_errors,
+            upserted,
+            modified,
+            write_errors,
         )
     except pymongo.errors.PyMongoError as e:
         counts["failed"] += len(buffer)
@@ -276,6 +347,7 @@ def import_kaggle(
     counts = {"read": 0, "inserted": 0, "updated": 0, "skipped": 0, "failed": 0}
     buffer: list[UpdateOne] = []
     col_resolved: dict[str, str] = {}
+    cols_lower: dict[str, str] = {}
 
     for chunk in _iter_chunks(input_path):
         if not col_resolved:
@@ -286,14 +358,26 @@ def import_kaggle(
                         f"Input missing column for '{field}' (tried: {candidates})"
                     )
                 col_resolved[field] = resolved
-            logger.info("Resolved input columns: %s", col_resolved)
+            # Lowercased lookup reused for the fixed-name box-score columns.
+            cols_lower = {c.lower(): c for c in chunk.columns}
+            n_box = sum(
+                1
+                for s in BOX_SCORE_STATS
+                for side in ("home", "away")
+                if f"{s}_{side}" in cols_lower
+            )
+            logger.info(
+                "Resolved input columns: %s | box-score columns found: %d/28",
+                col_resolved,
+                n_box,
+            )
 
         for _, row in chunk.iterrows():
             counts["read"] += 1
             if limit is not None and counts["read"] > limit:
                 break
 
-            doc = _row_to_document(row, col_resolved)
+            doc = _row_to_document(row, col_resolved, cols_lower)
             if doc is None:
                 counts["skipped"] += 1
                 continue
@@ -322,15 +406,20 @@ def import_kaggle(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--input", required=True, type=Path,
+        "--input",
+        required=True,
+        type=Path,
         help="Path to nba.sqlite or game.csv",
     )
     parser.add_argument(
-        "--limit", type=int, default=None,
+        "--limit",
+        type=int,
+        default=None,
         help="Cap on number of rows (for smoke testing)",
     )
     parser.add_argument(
-        "--dry-run", action="store_true",
+        "--dry-run",
+        action="store_true",
         help="Transform but do not write to MongoDB",
     )
     args = parser.parse_args()
@@ -340,13 +429,17 @@ def main() -> None:
         format="%(asctime)s  %(levelname)-8s  %(name)s — %(message)s",
     )
 
-    logger.info("Importing %s (dry_run=%s, limit=%s)",
-                args.input, args.dry_run, args.limit)
+    logger.info(
+        "Importing %s (dry_run=%s, limit=%s)", args.input, args.dry_run, args.limit
+    )
     counts = import_kaggle(args.input, limit=args.limit, dry_run=args.dry_run)
     logger.info(
         "Done — read=%d inserted=%d updated=%d skipped=%d failed=%d",
-        counts["read"], counts["inserted"], counts["updated"],
-        counts["skipped"], counts["failed"],
+        counts["read"],
+        counts["inserted"],
+        counts["updated"],
+        counts["skipped"],
+        counts["failed"],
     )
 
 
