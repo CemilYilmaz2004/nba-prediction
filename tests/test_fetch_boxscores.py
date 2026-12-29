@@ -81,8 +81,9 @@ class TestFetchGameIds:
 # ---------------------------------------------------------------------------
 
 class TestFetchBoxScore:
+    @patch("src.data.fetch_boxscores.log_api_call")  # success path writes to api_call_log
     @patch("src.data.fetch_boxscores.BoxScoreTraditionalV2")
-    def test_returns_expected_structure(self, mock_bs_cls):
+    def test_returns_expected_structure(self, mock_bs_cls, mock_api_log):
         player_df = pd.DataFrame({"PLAYER_ID": [1, 2], "PTS": [20, 15]})
         team_df = pd.DataFrame({"TEAM_ID": [10, 20], "PTS": [105, 98]})
         mock_bs_cls.return_value.get_data_frames.return_value = [player_df, team_df]
