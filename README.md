@@ -8,7 +8,7 @@
 Three structurally incompatible NBA data sources — a wide SQLite dump, a long-format CSV, and a
 rate-limited live JSON API — reconciled into one document schema in MongoDB, with a game-outcome
 model and a Markov/Monte-Carlo series forecast on top. Built solo as a Big Data seminar project at
-Hochschule München (grade: 1.0).
+Hochschule München (grade: 1.1; written paper 1.0, presentation 1.3).
 
 > **The contribution is the pipeline architecture, not the model.** The classifier exists to prove
 > the pipeline carries data end to end without drift. Its predictive accuracy is deliberately not
@@ -81,8 +81,9 @@ finding than a clean win for either side.
 
 ## The model was wrong, and that is the point
 
-Before the 2026 NBA Finals, the series forecast was **frozen and committed to the repo**: San Antonio
-to win, P = 63.6%. New York won 4-1. Of seven individually logged game picks, two hit.
+Before the 2026 NBA Finals, the series forecast was **frozen and logged locally** (dated 2026-06-02;
+the log was published with this repo in December 2026): San Antonio to win, P = 63.6%.
+New York won 4-1. Of seven individually logged game picks, two hit.
 
 ![Live validation 2026 — seven pre-registered picks, two correct](ausarbeitung/img/live_validation_2026.png)
 
