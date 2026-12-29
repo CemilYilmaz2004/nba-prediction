@@ -285,7 +285,7 @@ def aggregate_series_monte_carlo(
 
     # Most likely (winner, length) pair from the simulation.
     counts: dict[tuple[str, int], int] = defaultdict(int)
-    for won, length in zip(seed_won, lengths):
+    for won, length in zip(seed_won, lengths, strict=True):
         counts[("seed" if won else "other", int(length))] += 1
     most_likely = max(counts.items(), key=lambda kv: kv[1])[0]
 

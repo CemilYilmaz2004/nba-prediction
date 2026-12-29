@@ -78,7 +78,7 @@ def plot_series_prediction(
     edges = [SEED_EDGE, OTHER_EDGE]
     y = [1, 0]  # seed on top
     ax_win.barh(y, probs, color=fills, edgecolor=edges, linewidth=2.5, height=0.55)
-    for yi, p, team in zip(y, probs, teams):
+    for yi, p, team in zip(y, probs, teams, strict=True):
         ax_win.text(p + 0.02, yi, f"{p * 100:.1f}%", va="center", ha="left",
                     fontsize=14, fontweight="bold")
         ax_win.text(0.01, yi + 0.34, team, va="center", ha="left",
@@ -99,7 +99,7 @@ def plot_series_prediction(
     ax_len.bar(x, other_by_len, bottom=seed_by_len, color=OTHER_FILL,
                edgecolor=OTHER_EDGE, linewidth=1.5, label=f"{other} gewinnt")
 
-    for xi, s, o in zip(x, seed_by_len, other_by_len):
+    for xi, s, o in zip(x, seed_by_len, other_by_len, strict=True):
         total = s + o
         ax_len.text(xi, total + 0.008, f"{total * 100:.1f}%", ha="center",
                     va="bottom", fontsize=10, fontweight="bold")
@@ -110,7 +110,7 @@ def plot_series_prediction(
             ax_len.text(xi, s + o / 2, f"{o * 100:.0f}", ha="center", va="center",
                         fontsize=8, color="white")
 
-    max_total = max(s + o for s, o in zip(seed_by_len, other_by_len))
+    max_total = max(s + o for s, o in zip(seed_by_len, other_by_len, strict=True))
     ax_len.set_ylim(0, max_total * 1.18)  # headroom so % labels clear the title
     exp_len = result["analytic"]["expected_length"]
     ax_len.axvline(exp_len, color="gray", linestyle="--", alpha=0.7)

@@ -144,7 +144,7 @@ def plot_live_validation(
     ax.text(-0.45, 0.97, "Heim favorisiert", color="#888", fontsize=8.5, va="top")
     ax.text(-0.45, 0.03, "Auswärts favorisiert", color="#888", fontsize=8.5, va="bottom")
 
-    for xi, p in zip(x, picks):
+    for xi, p in zip(x, picks, strict=True):
         face = CORRECT_FILL if p["correct"] else WRONG_FILL
         ax.scatter([xi], [p["p_home"]], s=200, facecolor=face,
                    edgecolor="white", linewidth=1.5, zorder=3)

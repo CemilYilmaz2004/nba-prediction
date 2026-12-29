@@ -45,7 +45,7 @@ def _team_id_to_abbrev() -> dict[int, str]:
     th = pd.read_csv(MOORE_DIR / "TeamHistories.csv")
     th["teamAbbrev"] = th["teamAbbrev"].str.strip()
     nba = th[(th["league"] == "NBA") & (th["seasonActiveTill"] >= 2100)]
-    mapping = dict(zip(nba["teamId"], nba["teamAbbrev"]))
+    mapping = dict(zip(nba["teamId"], nba["teamAbbrev"], strict=True))
     return {tid: ABBREV_OVERRIDES.get(ab, ab) for tid, ab in mapping.items()}
 
 

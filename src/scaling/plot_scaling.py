@@ -28,7 +28,7 @@ OUTPUT_FILE = Path("data/processed/scaling_benchmark.png")
 def _find_compute_crossover(ns: list[int], pandas: list[float],
                             spark: list[float]) -> int | None:
     """Smallest N where Spark compute first beats pandas (linear-interp skipped)."""
-    for n, p, s in zip(ns, pandas, spark):
+    for n, p, s in zip(ns, pandas, spark, strict=True):
         if s < p:
             return n
     return None
@@ -100,8 +100,8 @@ def plot(results: dict, output: Path = OUTPUT_FILE) -> Path:
 
 def _bars(reps_list: list[list[float]], medians: list[float]):
     """Build a 2×N yerr array (lower, upper) from rep min/max around each median."""
-    lower = [m - min(reps) for reps, m in zip(reps_list, medians)]
-    upper = [max(reps) - m for reps, m in zip(reps_list, medians)]
+    lower = [m - min(reps) for reps, m in zip(reps_list, medians, strict=True)]
+    upper = [max(reps) - m for reps, m in zip(reps_list, medians, strict=True)]
     return [lower, upper]
 
 

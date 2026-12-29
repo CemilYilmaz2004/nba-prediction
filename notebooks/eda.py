@@ -53,6 +53,7 @@ for ax, col, title in zip(
     axes,
     ["home_FG_PCT_avg5", "away_FG_PCT_avg5"],
     ["Home Team FG% (avg last 5)", "Away Team FG% (avg last 5)"],
+    strict=True,
 ):
     won = df[df["target"] == 1][col].dropna()
     lost = df[df["target"] == 0][col].dropna()

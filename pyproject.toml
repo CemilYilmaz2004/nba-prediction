@@ -15,11 +15,6 @@ extend-exclude = ["venv", "data", "ausarbeitung"]
 [tool.ruff.lint]
 # E/W pycodestyle · F pyflakes · I isort · UP pyupgrade · B bugbear · SIM simplify
 select = ["E", "W", "F", "I", "UP", "B", "SIM"]
-ignore = [
-  # zip(..., strict=) — each call site needs individual review to decide whether a
-  # length mismatch should raise; deferred rather than silenced with strict=False.
-  "B905",
-]
 
 [tool.ruff.lint.per-file-ignores]
 # Exploratory notebooks: long matplotlib calls and throwaway loop variables are
